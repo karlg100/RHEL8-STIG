@@ -395,7 +395,7 @@
     - rhel8stig_010770
   tags: always
   ansible.builtin.set_fact:
-    prelim_interactive_homedir_ini_files: "{{ prelim_interactive_user_ini_file_list.results | map(attribute='stdout_lines') | list }}"
+    prelim_interactive_homedir_ini_files: "{{ prelim_interactive_user_ini_file_list.results | map(attribute='stdout_lines') | flatten | list }}"
 
 - name: "PRELIM | Gather the package facts"
   tags: always
