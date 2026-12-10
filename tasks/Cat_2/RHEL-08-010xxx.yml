@@ -2584,21 +2584,19 @@
     - complexity-high
   block:
     - name: "MEDIUM | RHEL-08-010690 | AUDIT | Executable search paths within the initialization files of all local interactive RHEL 8 users must only contain paths that resolve to the system default or the users home directory. | Find path files"
-      ansible.builtin.shell: |
-        set -o pipefail
-        find "{{ item }}" -maxdepth 1 -type f | xargs grep "PATH=" | cut -d':' -f1 | xargs realpath
-      args:
-        executable: "{{ rhel8stig_shell_executable }}"
-      with_items: "{{ discovered_interactive_users_home.stdout_list }}"
-      changed_when: false
-      failed_when: false
-      check_mode: false
+      ansible.builtin.find:
+        paths: "{{ item }}"
+        file_type: file
+        hidden: true
+        recurse: false
+        contains: '.*PATH='
+      loop: "{{ discovered_interactive_users_home.stdout_lines }}"
       register: discovered_ini_path_grep_list
 
     - name: "MEDIUM | RHEL-08-010690 | WARN | Executable search paths within the initialization files of all local interactive RHEL 8 users must only contain paths that resolve to the system default or the users home directory."
       ansible.builtin.debug:
         msg: You will need to audit and correct executable paths set in "{{ item }}" to contain only paths that resolve to the user's home directory.
-      loop: "{{ discovered_ini_path_grep_list.results | map(attribute='stdout_lines') | list }}"
+      loop: "{{ discovered_ini_path_grep_list.results | map(attribute='files') | flatten | map(attribute='path') | unique | list }}"
 
     - name: "MEDIUM | RHEL-08-010690 | WARN | Executable search paths within the initialization files of all local interactive RHEL 8 users must only contain paths that resolve to the system default or the users home directory."
       ansible.builtin.import_tasks:
