@@ -117,6 +117,7 @@
     path: /etc/chrony.conf
     regexp: ^#?port
     line: "port 0"
+  notify: "Restart {{ rhel8stig_time_service }}"
 
 - name: "LOW | RHEL-08-030742 | PATCH | RHEL 8 must disable network management of the chrony daemon."
   when: rhel8stig_030742
@@ -133,3 +134,4 @@
     path: /etc/chrony.conf
     regexp: ^#?cmdport
     line: "cmdport 0"
+  notify: "Restart {{ rhel8stig_time_service }}"

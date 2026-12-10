@@ -1498,6 +1498,7 @@
   loop:
     - { regexp: '^\[pam\]', insertafter: 'EOF', line: '[pam]' }
     - { regexp: '^offline_credentials_expiration =', insertafter: '\[pam\]', line: 'offline_credentials_expiration = 1' }
+  notify: Restart sssd
 
 - name: "MEDIUM | RHEL-08-020300 | PATCH | RHEL 8 must prevent the use of dictionary words for passwords."
   when: rhel8stig_020300
