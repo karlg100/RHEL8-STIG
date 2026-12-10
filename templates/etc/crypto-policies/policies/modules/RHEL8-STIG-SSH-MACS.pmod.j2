@@ -1,0 +1,4 @@
+{{ file_managed_by_ansible }}
+
+# RHEL 8 STIG SSH MACS policy.
+mac@SSH={{ rhel8stig_ssh_macs.split(',') | map('extract', rhel8stig_ssh_mac_policy_map) | unique | join(' ') }}

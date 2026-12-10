@@ -33,3 +33,15 @@ file_managed_by_ansible: |-
   # File managed by ansible as part of {{ benchmark }} benchmark
   # As part of Ansible-lockdown
   # Provided by {{ company_title }}
+
+# crypto-policies names corresponding to the supported FIPS-approved SSH algorithms.
+rhel8stig_ssh_cipher_policy_map:
+  aes256-gcm@openssh.com: AES-256-GCM
+  aes256-ctr: AES-256-CTR
+  aes128-gcm@openssh.com: AES-128-GCM
+  aes128-ctr: AES-128-CTR
+rhel8stig_ssh_mac_policy_map:
+  hmac-sha2-512-etm@openssh.com: HMAC-SHA2-512
+  hmac-sha2-256-etm@openssh.com: HMAC-SHA2-256
+  hmac-sha2-512: HMAC-SHA2-512
+  hmac-sha2-256: HMAC-SHA2-256

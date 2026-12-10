@@ -1,0 +1,44 @@
+---
+- name: "HIGH | RHEL-08-010290 | RHEL-08-010291 | AUDIT | Validate SSH algorithm policy inputs"
+  ansible.builtin.assert:
+    that:
+      - rhel8stig_ssh_subpolicy_type != 'mac' or (rhel8stig_ssh_macs.split(',') | difference(rhel8stig_ssh_mac_policy_map.keys()) | length == 0)
+      - rhel8stig_ssh_subpolicy_type != 'cipher' or (rhel8stig_ssh_ciphers.split(',') | difference(rhel8stig_ssh_cipher_policy_map.keys()) | length == 0)
+    fail_msg: Use the documented FIPS-approved SSH MAC and cipher names supported by the system crypto policy.
+
+- name: "HIGH | RHEL-08-010290 | RHEL-08-010291 | PATCH | Install the crypto-policy command dependency"
+  ansible.builtin.package:
+    name: crypto-policies-scripts
+    state: present
+
+- name: "HIGH | RHEL-08-010290 | RHEL-08-010291 | PATCH | Install the SSH crypto subpolicy"
+  ansible.builtin.template:
+    src: "etc/crypto-policies/policies/modules/{{ rhel8stig_ssh_subpolicy_name }}.pmod.j2"
+    dest: "/etc/crypto-policies/policies/modules/{{ rhel8stig_ssh_subpolicy_name }}.pmod"
+    owner: root
+    group: root
+    mode: '0600'
+  register: discovered_ssh_subpolicy
+
+- name: "HIGH | RHEL-08-010290 | RHEL-08-010291 | AUDIT | Read the active crypto policy"
+  ansible.builtin.slurp:
+    src: /etc/crypto-policies/config
+  register: discovered_ssh_crypto_policy
+
+- name: "HIGH | RHEL-08-010290 | RHEL-08-010291 | AUDIT | Decode the active crypto policy"
+  ansible.builtin.set_fact:
+    discovered_ssh_crypto_policy_name: "{{ discovered_ssh_crypto_policy.content | b64decode | trim }}"
+
+- name: "HIGH | RHEL-08-010290 | RHEL-08-010291 | PATCH | Retain the SSH subpolicy during later policy refreshes"
+  when: combined_crypto_policy_config is defined
+  ansible.builtin.set_fact:
+    combined_crypto_policy_config: "{{ (combined_crypto_policy_config.split(':') + ([rhel8stig_ssh_subpolicy_name] if rhel8stig_ssh_subpolicy_name not in combined_crypto_policy_config.split(':') else [])) | join(':') }}"
+
+- name: "HIGH | RHEL-08-010290 | RHEL-08-010291 | PATCH | Activate the SSH crypto subpolicy"
+  vars:
+    requested_ssh_crypto_policy: "{{ (discovered_ssh_crypto_policy_name.split(':') + ([rhel8stig_ssh_subpolicy_name] if rhel8stig_ssh_subpolicy_name not in discovered_ssh_crypto_policy_name.split(':') else [])) | join(':') }}"
+  when:
+    - discovered_ssh_subpolicy.changed or requested_ssh_crypto_policy != discovered_ssh_crypto_policy_name
+  ansible.builtin.command: "update-crypto-policies --set {{ requested_ssh_crypto_policy }}"
+  changed_when: true
+  notify: Restart sshd

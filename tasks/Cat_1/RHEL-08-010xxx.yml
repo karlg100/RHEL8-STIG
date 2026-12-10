@@ -443,25 +443,11 @@
     - V-230251
     - fips
     - sshd
-  block:
-    - name: "HIGH | RHEL-08-010290 | AUDIT | The RHEL 8 SSH server must be configured to use only Message Authentication Codes (MACs) employing FIPS 140-3-validated cryptographic hash algorithms to protect the confidentiality of SSH server connections. | get MACs"
-      ansible.builtin.shell: |
-        set -o pipefail
-        grep "^CRYPTO_POLICY" /etc/crypto-policies/back-ends/opensshserver.config | cut -d "'" -f2 | sed s'/ /\n/g' | grep -i MACs | sed s'/-o//g'
-      args:
-        executable: "{{ rhel8stig_shell_executable }}"
-      changed_when: false
-      check_mode: false
-      failed_when: discovered_current_macs.rc not in [ 0, 1 ]
-      register: discovered_current_macs
-
-    - name: "HIGH | RHEL-08-010290 | PATCH | The RHEL 8 SSH server must be configured to use only Message Authentication Codes (MACs) employing FIPS 140-3-validated cryptographic hash algorithms to protect the confidentiality of SSH server connections. | get MACs"
-      ansible.builtin.lineinfile:
-        path: /etc/crypto-policies/back-ends/opensshserver.config
-        regexp: '(^CRYPTO_POLICY=.*)-oMACS={{ discovered_current_macs.stdout }}(.*$)'
-        line: '\g<1>-oMACS={{ rhel8stig_ssh_macs }}\g<2>'
-        backrefs: true
-      notify: Reinstall_crypto_policies
+  ansible.builtin.import_tasks:
+    file: ssh_crypto_policy.yml
+  vars:
+    rhel8stig_ssh_subpolicy_name: RHEL8-STIG-SSH-MACS
+    rhel8stig_ssh_subpolicy_type: mac
 
 - name: "HIGH | RHEL-08-010291 | PATCH | The RHEL 8 SSH server must be configured to use only DOD-approved encryption ciphers employing FIPS 140-3-validated cryptographic hash algorithms to protect the confidentiality of SSH server connections. | Add Ciphers"
   when: rhel8stig_010291
@@ -478,24 +464,11 @@
     - V-230252
     - fips
     - sshd
-  block:
-    - name: "HIGH | RHEL-08-010291 | AUDIT | The RHEL 8 SSH server must be configured to use only DOD-approved encryption ciphers employing FIPS 140-3-validated cryptographic hash algorithms to protect the confidentiality of SSH server connections. | get Ciphers"
-      ansible.builtin.shell: |
-        set -o pipefail
-        grep "^CRYPTO_POLICY" /etc/crypto-policies/back-ends/opensshserver.config | cut -d "'" -f2 | sed s'/ /\n/g' | grep -i Ciphers | sed s'/-o//g'
-      args:
-        executable: "{{ rhel8stig_shell_executable }}"
-      changed_when: false
-      check_mode: false
-      register: discovered_current_ciphers
-
-    - name: "HIGH | RHEL-08-010291 | PATCH | The RHEL 8 SSH server must be configured to use only DOD-approved encryption ciphers employing FIPS 140-3-validated cryptographic hash algorithms to protect the confidentiality of SSH server connections. | Apply Ciphers"
-      ansible.builtin.lineinfile:
-        path: /etc/crypto-policies/back-ends/opensshserver.config
-        regexp: '(^CRYPTO_POLICY=.*)-oCiphers={{ discovered_current_ciphers.stdout }}(.*$)'
-        line: '\g<1>-oCiphers={{ rhel8stig_ssh_ciphers }}\g<2>'
-        backrefs: true
-      notify: Change_requires_reboot
+  ansible.builtin.import_tasks:
+    file: ssh_crypto_policy.yml
+  vars:
+    rhel8stig_ssh_subpolicy_name: RHEL8-STIG-SSH-CIPHERS
+    rhel8stig_ssh_subpolicy_type: cipher
 
 - name: "HIGH | RHEL-08-010296 | PATCH | The RHEL 8 SSH client must be configured to use only DOD-approved Message Authentication Codes (MACs) employing FIPS 140-3-validated cryptographic hash algorithms to protect the confidentiality of SSH client connections. | Add MACs"
   when: rhel8stig_010296
