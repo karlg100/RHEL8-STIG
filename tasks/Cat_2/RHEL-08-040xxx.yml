@@ -51,16 +51,16 @@
 
     - name: "MEDIUM | RHEL-08-040010 | AUDIT | RHEL 8 must not install packages from the Extra Packages for Enterprise Linux (EPEL) repository."
       when: rhel8stig_epel_required
-      ansible.builtin.command: dnf repolist | grep epel
+      ansible.builtin.command: dnf -q repolist --enabled
       changed_when: false
       check_mode: false
-      failed_when: discovered_epel_repos.rc not in [0, 1]
+      failed_when: discovered_epel_repos.rc != 0
       register: discovered_epel_repos
 
     - name: "MEDIUM | RHEL-08-040010 | PATCH | RHEL 8 must not install packages from the Extra Packages for Enterprise Linux (EPEL) repository."
       when:
         - rhel8stig_epel_required
-        - discovered_epel_repos.stdout is defined
+        - discovered_epel_repos.stdout is search('(?m)^epel[ \t]')
       ansible.builtin.command: dnf config-manager --disable epel
       changed_when: true
 
@@ -981,12 +981,36 @@
         name: usbguard
         state: present
 
+    - name: "MEDIUM | RHEL-08-040140 | AUDIT | Check for an existing USBGuard policy"
+      when:
+        - rhel8stig_040140
+        - rhel8stig_040139
+      ansible.builtin.stat:
+        path: /etc/usbguard/rules.conf
+      register: discovered_usbguard_rules
+
     - name: "MEDIUM | RHEL-08-040140 | PATCH | RHEL 8 must block unauthorized peripherals before establishing a connection. | generate policy"
       when:
         - rhel8stig_040140
         - rhel8stig_040139
-      ansible.builtin.command: usbguard generate-policy > /etc/usbguard/rules.conf
-      changed_when: true
+        - not discovered_usbguard_rules.stat.exists or discovered_usbguard_rules.stat.size == 0
+      ansible.builtin.command: usbguard generate-policy
+      changed_when: false
+      check_mode: false
+      register: discovered_usbguard_policy
+
+    - name: "MEDIUM | RHEL-08-040140 | PATCH | RHEL 8 must block unauthorized peripherals before establishing a connection. | Install generated policy"
+      when:
+        - rhel8stig_040140
+        - rhel8stig_040139
+        - discovered_usbguard_policy is not skipped
+      ansible.builtin.copy:
+        content: "{{ discovered_usbguard_policy.stdout }}\n"
+        dest: /etc/usbguard/rules.conf
+        owner: root
+        group: root
+        mode: '0600'
+      notify: Restart usbguard
 
     - name: "MEDIUM | RHEL-08-040141 | PATCH | RHEL 8 must enable the USBGuard. | Start/Enable service"
       when:

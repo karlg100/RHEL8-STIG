@@ -261,17 +261,21 @@
 
     - name: PRELIM | RHEL-08-010690 | PATCH | Modify local_interactive_user_dir_command to exclude remote automounted home directories
       ansible.builtin.set_fact:
-        local_interactive_user_dir_command: "{{ local_interactive_user_dir_command }} | grep -v '{{ rhel8stig_auto_mount_home_dirs_local_mount_point }}"
+        local_interactive_user_dir_command: "{{ local_interactive_user_dir_command }} | grep -v -F -- {{ rhel8stig_auto_mount_home_dirs_local_mount_point | quote }}"
 
 - name: "PRELIM | RHEL-08-010690 | Gather local interactive user directories"
   when: rhel8stig_010690
   tags: always
   block:
     - name: "PRELIM | RHEL-08-010690 | Gather local interactive user directories"
-      ansible.builtin.command: "{{ local_interactive_user_dir_command }}"
+      ansible.builtin.shell: |
+        set -o pipefail
+        {{ local_interactive_user_dir_command }}
+      args:
+        executable: "{{ rhel8stig_shell_executable }}"
       changed_when: false
       check_mode: false
-      failed_when: false
+      failed_when: prelim_getent.rc not in [0, 1]
       register: prelim_getent
 
     - name: "PRELIM | RHEL-08-010690 | Gather local interactive user directories"

@@ -2524,13 +2524,9 @@
       check_mode: false
       register: discovered_nameserver_count
 
-    - name: "MEDIUM | RHEL-08-010680 | PATCH | For RHEL 8 systems using Domain Name Servers (DNS) resolution, at least two name servers must be configured. | Change resolv.conf if dns is not present in nsswitch.conf"
-      when: "'dns' not in discovered_nsswitch_settings.stdout"
-      ansible.builtin.command: echo -n > /etc/resolv.conf && chattr +i /etc/resolv.conf
-      changed_when: true
-
     - name: "MEDIUM | RHEL-08-010680 | PATCH | For RHEL 8 systems using Domain Name Servers (DNS) resolution, at least two name servers must be configured. | Set resolv.conf if dns is set in nsswitch.conf"
       when:
+        - "'dns' in discovered_nsswitch_settings.stdout"
         - not rhel8stig_use_resolv_template
         - discovered_networkmanager_status.stdout == '0'
         - discovered_nameserver_count.stdout | int >= 2
@@ -2546,6 +2542,7 @@
     - name: "MEDIUM | RHEL-08-010680 | PATCH | For RHEL 8 systems using Domain Name Servers (DNS) resolution, at least two name servers must be configured. | Set resolv.conf using a template when not NetworkManager controlled"
       when:
         - discovered_networkmanager_status.stdout == '0'
+        - "'dns' in discovered_nsswitch_settings.stdout"
         - rhel8stig_use_resolv_template
       ansible.builtin.template:
         src: resolv.conf.j2
@@ -2557,6 +2554,7 @@
     - name: "MEDIUM | RHEL-08-010680 | PATCH | For RHEL 8 systems using Domain Name Servers (DNS) resolution, at least two name servers must be configured. | If networkmanager is setting resolv.conf, debug msg to audit/change DNS settings in dhcp."
       when:
         - discovered_networkmanager_status.stdout != '0' or discovered_nameserver_count.stdout| int < 2
+        - "'dns' in discovered_nsswitch_settings.stdout"
         - not rhel8stig_use_resolv_template
       ansible.builtin.debug:
         msg: "The file /etc/resolv.conf is managed by network manager and/or shows less than two DNS servers configured. Please correct this in your DHCP configurations."
@@ -2564,6 +2562,7 @@
     - name: "MEDIUM | RHEL-08-010680 | PATCH | For RHEL 8 systems using Domain Name Servers (DNS) resolution, at least two name servers must be configured. | If networkmanager is setting resolv.conf, debug msg to audit/change DNS settings in dhcp."
       when:
         - discovered_networkmanager_status.stdout != '0' or discovered_nameserver_count.stdout| int < 2
+        - "'dns' in discovered_nsswitch_settings.stdout"
         - not rhel8stig_use_resolv_template
       ansible.builtin.import_tasks:
         file: warning_facts.yml

@@ -193,7 +193,9 @@ rhel8stig_auto_mount_home_dirs_local_mount_point: "/home/"
 # Shell command that lists interactive users' home directories, for the controls that check
 # them. It skips users with a nologin shell and home directories under /var, /nonexistent and
 # /run; adjust the paths if your users live elsewhere.
-local_interactive_user_dir_command: "getent passwd { {{ min_int_uid }}..65535} | grep -v '/sbin/nologin' | cut -d: -f6 | sort -u | grep -Ev '/var/|/nonexistent/|/run/*'"
+local_interactive_user_dir_command: >-
+  getent passwd | awk -F: '$3 >= {{ min_int_uid | int }} && $7 !~ /(nologin|false)$/ {print $6}'
+  | sort -u | grep -Ev '^(/var|/nonexistent|/run)(/|$)'
 
 # Append the subpolicies below to the FIPS crypto policy, giving for example FIPS:AD-SUPPORT.
 rhel8stig_additional_fips_crypto_subpolicies: false
