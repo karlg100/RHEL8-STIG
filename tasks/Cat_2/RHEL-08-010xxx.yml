@@ -2152,7 +2152,7 @@
 ## Note Azure is currently default mounting /mnt for cloud-init this will cause issues
 ## refer to https://github.com/Azure/WALinuxAgent/issues/1971
 
-- name: "MEDIUM | RHEL-08-010600 | PATCH | RHEL 8 must prevent special devices on file systems that are used with removable media."
+- name: MEDIUM | RHEL-08-010600 | PATCH | RHEL 8 must prevent special devices on file systems that are used with removable media.
   when:
     - rhel8stig_010600
     - not rhel8stig_system_is_chroot
@@ -2167,33 +2167,61 @@
     - mounts
     - media
   block:
-    - name: "MEDIUM | RHEL-08-010600 | PATCH | RHEL 8 must prevent special devices on file systems that are used with removable media. | Set nodev to /media"
-      when:
-        - item.mount == '/media'
-        - rhel8stig_010600
-        - "'nodev' not in item.options"
-      ansible.posix.mount:
-        path: "{{ item.mount }}"
-        state: mounted
-        src: "{{ item.device }}"
-        fstype: "{{ item.fstype }}"
-        opts: "{{ item.options }},nodev"
-      loop: "{{ ansible_facts['mounts'] }}"
-
-    - name: "MEDIUM | RHEL-08-010600 | PATCH | RHEL 8 must prevent special devices on file systems that are used with removable media. | Set nodev to /mnt"
+    - name: MEDIUM | RHEL-08-010600 | PATCH | RHEL 8 must prevent special devices on file systems that are used with removable media.
+        | Set nodev to /media
       when:
         - rhel8stig_010600
-        - item.mount == '/mnt'
-        - "'nodev' not in item.options"
-      ansible.posix.mount:
-        path: "{{ item.mount }}"
-        state: mounted
-        src: "{{ item.device }}"
-        fstype: "{{ item.fstype }}"
-        opts: "{{ item.options }},nodev"
-      loop: "{{ ansible_facts['mounts'] }}"
+      block:
+        - name: MEDIUM | RHEL-08-010600 | PATCH | RHEL 8 must prevent special devices on file systems that are used with removable media.
+            | Set nodev to /media | Accumulate selected options
+          ansible.builtin.set_fact:
+            rhel8stig_mount_options: '{{ (rhel8stig_mount_options | default({})) | combine({item.mount: (((rhel8stig_mount_options |
+              default({})).get(item.mount, item.options)).split('','') + [''nodev'']) | unique | join('','')}) }}'
+          loop: '{{ ansible_facts[''mounts''] }}'
+          when:
+            - item.mount == '/media'
+            - '''nodev'' not in item.options'
+        - name: MEDIUM | RHEL-08-010600 | PATCH | RHEL 8 must prevent special devices on file systems that are used with removable media.
+            | Set nodev to /media | Apply selected options
+          ansible.posix.mount:
+            path: '{{ item.mount }}'
+            state: mounted
+            src: '{{ item.device }}'
+            fstype: '{{ item.fstype }}'
+            opts: '{{ rhel8stig_mount_options[item.mount] }}'
+          loop: '{{ ansible_facts[''mounts''] }}'
+          when:
+            - item.mount == '/media'
+            - '''nodev'' not in item.options'
+    - name: MEDIUM | RHEL-08-010600 | PATCH | RHEL 8 must prevent special devices on file systems that are used with removable media.
+        | Set nodev to /mnt
+      when:
+        - rhel8stig_010600
+      block:
+        - name: MEDIUM | RHEL-08-010600 | PATCH | RHEL 8 must prevent special devices on file systems that are used with removable media.
+            | Set nodev to /mnt | Accumulate selected options
+          ansible.builtin.set_fact:
+            rhel8stig_mount_options: '{{ (rhel8stig_mount_options | default({})) | combine({item.mount: (((rhel8stig_mount_options |
+              default({})).get(item.mount, item.options)).split('','') + [''nodev'']) | unique | join('','')}) }}'
+          loop: '{{ ansible_facts[''mounts''] }}'
+          when:
+            - item.mount == '/mnt'
+            - '''nodev'' not in item.options'
+        - name: MEDIUM | RHEL-08-010600 | PATCH | RHEL 8 must prevent special devices on file systems that are used with removable media.
+            | Set nodev to /mnt | Apply selected options
+          ansible.posix.mount:
+            path: '{{ item.mount }}'
+            state: mounted
+            src: '{{ item.device }}'
+            fstype: '{{ item.fstype }}'
+            opts: '{{ rhel8stig_mount_options[item.mount] }}'
+          loop: '{{ ansible_facts[''mounts''] }}'
+          when:
+            - item.mount == '/mnt'
+            - '''nodev'' not in item.options'
 
-- name: "MEDIUM | RHEL-08-010610 | PATCH | RHEL 8 must prevent code from being executed on file systems that are used with removable media."
+- name: MEDIUM | RHEL-08-010610 | PATCH | RHEL 8 must prevent code from being executed on file systems that are used with removable
+    media.
   when:
     - rhel8stig_010610
     - not rhel8stig_system_is_chroot
@@ -2208,33 +2236,61 @@
     - mounts
     - media
   block:
-    - name: "MEDIUM | RHEL-08-010610 | PATCH | RHEL 8 must prevent code from being executed on file systems that are used with removable media. | Set noexec to /media"
+    - name: MEDIUM | RHEL-08-010610 | PATCH | RHEL 8 must prevent code from being executed on file systems that are used with removable
+        media. | Set noexec to /media
       when:
         - rhel8stig_010610
-        - item.mount == '/media'
-        - "'noexec' not in item.options"
-      ansible.posix.mount:
-        path: "{{ item.mount }}"
-        state: mounted
-        src: "{{ item.device }}"
-        fstype: "{{ item.fstype }}"
-        opts: "{{ item.options }},noexec"
-      loop: "{{ ansible_facts['mounts'] }}"
-
-    - name: "MEDIUM | RHEL-08-010610 | PATCH | RHEL 8 must prevent code from being executed on file systems that are used with removable media. | Set noexec to /mnt"
+      block:
+        - name: MEDIUM | RHEL-08-010610 | PATCH | RHEL 8 must prevent code from being executed on file systems that are used with removable
+            media. | Set noexec to /media | Accumulate selected options
+          ansible.builtin.set_fact:
+            rhel8stig_mount_options: '{{ (rhel8stig_mount_options | default({})) | combine({item.mount: (((rhel8stig_mount_options |
+              default({})).get(item.mount, item.options)).split('','') + [''noexec'']) | unique | join('','')}) }}'
+          loop: '{{ ansible_facts[''mounts''] }}'
+          when:
+            - item.mount == '/media'
+            - '''noexec'' not in item.options'
+        - name: MEDIUM | RHEL-08-010610 | PATCH | RHEL 8 must prevent code from being executed on file systems that are used with removable
+            media. | Set noexec to /media | Apply selected options
+          ansible.posix.mount:
+            path: '{{ item.mount }}'
+            state: mounted
+            src: '{{ item.device }}'
+            fstype: '{{ item.fstype }}'
+            opts: '{{ rhel8stig_mount_options[item.mount] }}'
+          loop: '{{ ansible_facts[''mounts''] }}'
+          when:
+            - item.mount == '/media'
+            - '''noexec'' not in item.options'
+    - name: MEDIUM | RHEL-08-010610 | PATCH | RHEL 8 must prevent code from being executed on file systems that are used with removable
+        media. | Set noexec to /mnt
       when:
         - rhel8stig_010610
-        - item.mount == '/mnt'
-        - "'noexec' not in item.options"
-      ansible.posix.mount:
-        path: "{{ item.mount }}"
-        state: mounted
-        src: "{{ item.device }}"
-        fstype: "{{ item.fstype }}"
-        opts: "{{ item.options }},noexec"
-      loop: "{{ ansible_facts['mounts'] }}"
+      block:
+        - name: MEDIUM | RHEL-08-010610 | PATCH | RHEL 8 must prevent code from being executed on file systems that are used with removable
+            media. | Set noexec to /mnt | Accumulate selected options
+          ansible.builtin.set_fact:
+            rhel8stig_mount_options: '{{ (rhel8stig_mount_options | default({})) | combine({item.mount: (((rhel8stig_mount_options |
+              default({})).get(item.mount, item.options)).split('','') + [''noexec'']) | unique | join('','')}) }}'
+          loop: '{{ ansible_facts[''mounts''] }}'
+          when:
+            - item.mount == '/mnt'
+            - '''noexec'' not in item.options'
+        - name: MEDIUM | RHEL-08-010610 | PATCH | RHEL 8 must prevent code from being executed on file systems that are used with removable
+            media. | Set noexec to /mnt | Apply selected options
+          ansible.posix.mount:
+            path: '{{ item.mount }}'
+            state: mounted
+            src: '{{ item.device }}'
+            fstype: '{{ item.fstype }}'
+            opts: '{{ rhel8stig_mount_options[item.mount] }}'
+          loop: '{{ ansible_facts[''mounts''] }}'
+          when:
+            - item.mount == '/mnt'
+            - '''noexec'' not in item.options'
 
-- name: "MEDIUM | RHEL-08-010620 | PATCH | RHEL 8 must prevent files with the setuid and setgid bit set from being executed on file systems that are used with removable media."
+- name: MEDIUM | RHEL-08-010620 | PATCH | RHEL 8 must prevent files with the setuid and setgid bit set from being executed on file systems
+    that are used with removable media.
   when:
     - rhel8stig_010620
     - not rhel8stig_system_is_chroot
@@ -2249,31 +2305,58 @@
     - mounts
     - media
   block:
-    - name: "MEDIUM | RHEL-08-010620 | PATCH | RHEL 8 must prevent files with the setuid and setgid bit set from being executed on file systems that are used with removable media. | Set nosuid to /media"
+    - name: MEDIUM | RHEL-08-010620 | PATCH | RHEL 8 must prevent files with the setuid and setgid bit set from being executed on file
+        systems that are used with removable media. | Set nosuid to /media
       when:
         - rhel8stig_010620
-        - item.mount == '/media'
-        - "'nosuid' not in item.options"
-      ansible.posix.mount:
-        path: "{{ item.mount }}"
-        state: mounted
-        src: "{{ item.device }}"
-        fstype: "{{ item.fstype }}"
-        opts: "{{ item.options }},nosuid"
-      loop: "{{ ansible_facts['mounts'] }}"
-
-    - name: "MEDIUM | RHEL-08-010620 | PATCH | RHEL 8 must prevent files with the setuid and setgid bit set from being executed on file systems that are used with removable media. | Set nosuid to /mnt"
+      block:
+        - name: MEDIUM | RHEL-08-010620 | PATCH | RHEL 8 must prevent files with the setuid and setgid bit set from being executed on
+            file systems that are used with removable media. | Set nosuid to /media | Accumulate selected options
+          ansible.builtin.set_fact:
+            rhel8stig_mount_options: '{{ (rhel8stig_mount_options | default({})) | combine({item.mount: (((rhel8stig_mount_options |
+              default({})).get(item.mount, item.options)).split('','') + [''nosuid'']) | unique | join('','')}) }}'
+          loop: '{{ ansible_facts[''mounts''] }}'
+          when:
+            - item.mount == '/media'
+            - '''nosuid'' not in item.options'
+        - name: MEDIUM | RHEL-08-010620 | PATCH | RHEL 8 must prevent files with the setuid and setgid bit set from being executed on
+            file systems that are used with removable media. | Set nosuid to /media | Apply selected options
+          ansible.posix.mount:
+            path: '{{ item.mount }}'
+            state: mounted
+            src: '{{ item.device }}'
+            fstype: '{{ item.fstype }}'
+            opts: '{{ rhel8stig_mount_options[item.mount] }}'
+          loop: '{{ ansible_facts[''mounts''] }}'
+          when:
+            - item.mount == '/media'
+            - '''nosuid'' not in item.options'
+    - name: MEDIUM | RHEL-08-010620 | PATCH | RHEL 8 must prevent files with the setuid and setgid bit set from being executed on file
+        systems that are used with removable media. | Set nosuid to /mnt
       when:
         - rhel8stig_010620
-        - item.mount == '/mnt'
-        - "'nosuid' not in item.options"
-      ansible.posix.mount:
-        path: "{{ item.mount }}"
-        state: mounted
-        src: "{{ item.device }}"
-        fstype: "{{ item.fstype }}"
-        opts: "{{ item.options }},nosuid"
-      loop: "{{ ansible_facts['mounts'] }}"
+      block:
+        - name: MEDIUM | RHEL-08-010620 | PATCH | RHEL 8 must prevent files with the setuid and setgid bit set from being executed on
+            file systems that are used with removable media. | Set nosuid to /mnt | Accumulate selected options
+          ansible.builtin.set_fact:
+            rhel8stig_mount_options: '{{ (rhel8stig_mount_options | default({})) | combine({item.mount: (((rhel8stig_mount_options |
+              default({})).get(item.mount, item.options)).split('','') + [''nosuid'']) | unique | join('','')}) }}'
+          loop: '{{ ansible_facts[''mounts''] }}'
+          when:
+            - item.mount == '/mnt'
+            - '''nosuid'' not in item.options'
+        - name: MEDIUM | RHEL-08-010620 | PATCH | RHEL 8 must prevent files with the setuid and setgid bit set from being executed on
+            file systems that are used with removable media. | Set nosuid to /mnt | Apply selected options
+          ansible.posix.mount:
+            path: '{{ item.mount }}'
+            state: mounted
+            src: '{{ item.device }}'
+            fstype: '{{ item.fstype }}'
+            opts: '{{ rhel8stig_mount_options[item.mount] }}'
+          loop: '{{ ansible_facts[''mounts''] }}'
+          when:
+            - item.mount == '/mnt'
+            - '''nosuid'' not in item.options'
 
 - name: "MEDIUM | RHEL-08-010630 | PATCH | RHEL 8 must prevent code from being executed on file systems that are imported via Network File System (NFS)."
   when:

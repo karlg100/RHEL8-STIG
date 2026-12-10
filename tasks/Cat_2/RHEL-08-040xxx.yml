@@ -423,11 +423,7 @@
     - { file: blacklist.conf, regexp: '^blacklist bluetooth', line: 'blacklist bluetooth', insertafter: '#blacklist bluetooth kernel module' }
     - { file: bluetooth.conf, regexp: '^install bluetooth', line: 'install bluetooth /bin/false', insertafter: '#blacklist bluetooth kernel module' }
 
-- name: "MEDIUM | RHEL-08-040120 | PATCH | RHEL 8 must mount /dev/shm with the nodev option."
-  when:
-    - rhel8stig_040120
-    - item.mount == '/dev/shm'
-    - "'nodev' not in item.options.split(',')"
+- name: MEDIUM | RHEL-08-040120 | PATCH | RHEL 8 must mount /dev/shm with the nodev option.
   tags:
     - CAT2
     - RHEL-08-040120
@@ -437,22 +433,35 @@
     - SV-230508r958804_rule
     - V-230508
     - mounts
-  notify: Systemctl daemon-reload
-  ansible.posix.mount:
-    path: /dev/shm
-    src: "{{ item.device }}"
-    fstype: "{{ item.fstype }}"
-    opts: "{{ item.options }},nodev"
-    state: present
-  loop: "{{ ansible_facts['mounts'] }}"
-  loop_control:
-    label: "{{ item.device }}"
-
-- name: "MEDIUM | RHEL-08-040121 | PATCH | RHEL 8 must mount /dev/shm with the nosuid option."
   when:
-    - rhel8stig_040121
-    - item.mount == '/dev/shm'
-    - "'nosuid' not in item.options.split(',')"
+    - rhel8stig_040120
+  block:
+    - name: MEDIUM | RHEL-08-040120 | PATCH | RHEL 8 must mount /dev/shm with the nodev option. | Accumulate selected options
+      ansible.builtin.set_fact:
+        rhel8stig_mount_options: '{{ (rhel8stig_mount_options | default({})) | combine({item.mount: (((rhel8stig_mount_options | default({})).get(item.mount,
+          item.options)).split('','') + [''nodev'']) | unique | join('','')}) }}'
+      loop: '{{ ansible_facts[''mounts''] }}'
+      when:
+        - item.mount == '/dev/shm'
+        - '''nodev'' not in item.options.split('','')'
+      loop_control:
+        label: '{{ item.device }}'
+    - name: MEDIUM | RHEL-08-040120 | PATCH | RHEL 8 must mount /dev/shm with the nodev option. | Apply selected options
+      ansible.posix.mount:
+        path: /dev/shm
+        src: '{{ item.device }}'
+        fstype: '{{ item.fstype }}'
+        opts: '{{ rhel8stig_mount_options[item.mount] }}'
+        state: present
+      loop: '{{ ansible_facts[''mounts''] }}'
+      when:
+        - item.mount == '/dev/shm'
+        - '''nodev'' not in item.options.split('','')'
+      loop_control:
+        label: '{{ item.device }}'
+      notify: Systemctl daemon-reload
+
+- name: MEDIUM | RHEL-08-040121 | PATCH | RHEL 8 must mount /dev/shm with the nosuid option.
   tags:
     - CAT2
     - RHEL-08-040121
@@ -462,22 +471,35 @@
     - SV-230509r958804_rule
     - V-230509
     - mounts
-  notify: Systemctl daemon-reload
-  ansible.posix.mount:
-    path: /dev/shm
-    src: "{{ item.device }}"
-    fstype: "{{ item.fstype }}"
-    opts: "{{ item.options }},nosuid"
-    state: present
-  loop: "{{ ansible_facts['mounts'] }}"
-  loop_control:
-    label: "{{ item.device }}"
-
-- name: "MEDIUM | RHEL-08-040122 | PATCH | RHEL 8 must mount /dev/shm with the noexec option."
   when:
-    - rhel8stig_040122
-    - item.mount == '/dev/shm'
-    - "'noexec' not in item.options.split(',')"
+    - rhel8stig_040121
+  block:
+    - name: MEDIUM | RHEL-08-040121 | PATCH | RHEL 8 must mount /dev/shm with the nosuid option. | Accumulate selected options
+      ansible.builtin.set_fact:
+        rhel8stig_mount_options: '{{ (rhel8stig_mount_options | default({})) | combine({item.mount: (((rhel8stig_mount_options | default({})).get(item.mount,
+          item.options)).split('','') + [''nosuid'']) | unique | join('','')}) }}'
+      loop: '{{ ansible_facts[''mounts''] }}'
+      when:
+        - item.mount == '/dev/shm'
+        - '''nosuid'' not in item.options.split('','')'
+      loop_control:
+        label: '{{ item.device }}'
+    - name: MEDIUM | RHEL-08-040121 | PATCH | RHEL 8 must mount /dev/shm with the nosuid option. | Apply selected options
+      ansible.posix.mount:
+        path: /dev/shm
+        src: '{{ item.device }}'
+        fstype: '{{ item.fstype }}'
+        opts: '{{ rhel8stig_mount_options[item.mount] }}'
+        state: present
+      loop: '{{ ansible_facts[''mounts''] }}'
+      when:
+        - item.mount == '/dev/shm'
+        - '''nosuid'' not in item.options.split('','')'
+      loop_control:
+        label: '{{ item.device }}'
+      notify: Systemctl daemon-reload
+
+- name: MEDIUM | RHEL-08-040122 | PATCH | RHEL 8 must mount /dev/shm with the noexec option.
   tags:
     - CAT2
     - RHEL-08-040122
@@ -487,16 +509,33 @@
     - SV-230510r958804_rule
     - V-230510
     - mounts
-  notify: Systemctl daemon-reload
-  ansible.posix.mount:
-    path: /dev/shm
-    src: "{{ item.device }}"
-    fstype: "{{ item.fstype }}"
-    opts: "{{ item.options }},noexec"
-    state: present
-  loop: "{{ ansible_facts['mounts'] }}"
-  loop_control:
-    label: "{{ item.device }}"
+  when:
+    - rhel8stig_040122
+  block:
+    - name: MEDIUM | RHEL-08-040122 | PATCH | RHEL 8 must mount /dev/shm with the noexec option. | Accumulate selected options
+      ansible.builtin.set_fact:
+        rhel8stig_mount_options: '{{ (rhel8stig_mount_options | default({})) | combine({item.mount: (((rhel8stig_mount_options | default({})).get(item.mount,
+          item.options)).split('','') + [''noexec'']) | unique | join('','')}) }}'
+      loop: '{{ ansible_facts[''mounts''] }}'
+      when:
+        - item.mount == '/dev/shm'
+        - '''noexec'' not in item.options.split('','')'
+      loop_control:
+        label: '{{ item.device }}'
+    - name: MEDIUM | RHEL-08-040122 | PATCH | RHEL 8 must mount /dev/shm with the noexec option. | Apply selected options
+      ansible.posix.mount:
+        path: /dev/shm
+        src: '{{ item.device }}'
+        fstype: '{{ item.fstype }}'
+        opts: '{{ rhel8stig_mount_options[item.mount] }}'
+        state: present
+      loop: '{{ ansible_facts[''mounts''] }}'
+      when:
+        - item.mount == '/dev/shm'
+        - '''noexec'' not in item.options.split('','')'
+      loop_control:
+        label: '{{ item.device }}'
+      notify: Systemctl daemon-reload
 
 - name: "MEDIUM | RHEL-08-040120 | WARN | RHEL 8 must mount /dev/shm with the nodev option. | No /dev/shm mount"
   when:
