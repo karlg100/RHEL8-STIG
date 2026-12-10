@@ -781,10 +781,16 @@ rhel8stig_audit_bins:
   - "/usr/sbin/augenrules"
 
 # Remote server that receives the logs, its port, and the rsyslog protocol prefix (@ UDP,
-# @@ TCP, :omrelp: RELP). Replace the placeholder address.
+# @@ TCP). TLS controls select TCP regardless of the legacy prefix. Replace the placeholder address.
 rhel8stig_remotelog_server: 10.10.10.10
 rhel8stig_remotelog_server_port: 9999
 rhel8stig_remotelog_server_protocol: "@"
+# A trusted CA certificate on the managed host is required by RHEL-08-030720.
+# The permitted peer must match the remote server's certificate identity.
+# RHEL 8 shares the CA setting across actions: use the existing site CA bundle
+# when one is configured; conflicting trust is rejected without changing it.
+rhel8stig_remotelog_ca_file: ""
+rhel8stig_remotelog_tls_peer: "{{ rhel8stig_remotelog_server }}"
 
 # overflow_action for the audit event dispatcher: syslog, single or halt.
 rhel8stig_audisp_overflow_action: syslog

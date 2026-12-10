@@ -1,0 +1,21 @@
+{# Inspect shared trust and remove only previous role-style actions for this server. #}
+{% set retained = discovered_remotelog_config.content | b64decode | rhel8stig_rsyslog_remote_config(rhel8stig_remotelog_server, rhel8stig_remotelog_ca_file, rhel8stig_030720, discovered_remotelog_expanded.stdout | default(none)) %}
+{{ retained.content }}
+# BEGIN ANSIBLE RHEL8 STIG REMOTE LOGGING
+{% if rhel8stig_030720 and not retained.has_ca %}
+global(defaultNetstreamDriverCAFile={{ rhel8stig_remotelog_ca_file | to_json }})
+{% endif %}
+action(type="omfwd"
+       target={{ rhel8stig_remotelog_server | string | to_json }}
+       port={{ rhel8stig_remotelog_server_port | string | to_json }}
+       protocol="{{ 'tcp' if (rhel8stig_030710 or rhel8stig_030720 or rhel8stig_remotelog_server_protocol == '@@') else 'udp' }}"
+{% if rhel8stig_030710 or rhel8stig_030720 %}
+       StreamDriver="gtls"
+       StreamDriverMode="1"
+       StreamDriverAuthMode="{{ 'x509/name' if rhel8stig_030720 else 'anon' }}"
+{% if rhel8stig_030720 %}
+       StreamDriverPermittedPeers={{ rhel8stig_remotelog_tls_peer | to_json }}
+{% endif %}
+{% endif %}
+)
+# END ANSIBLE RHEL8 STIG REMOTE LOGGING
