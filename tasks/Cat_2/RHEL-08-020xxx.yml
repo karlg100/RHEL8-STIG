@@ -650,11 +650,14 @@
     - SV-244535r1017342_rule
     - V-244535
     - dconf
-  ansible.builtin.copy:
-    dest: /etc/dconf/db/local.d/00-screensaver
-    content: |
-      [org/gnome/desktop/screensaver]
-      lock-delay=uint32 5
+  community.general.ini_file:
+    path: /etc/dconf/db/local.d/00-screensaver
+    section: org/gnome/desktop/screensaver
+    option: lock-delay
+    value: uint32 5
+    no_extra_spaces: true
+    owner: root
+    group: root
     mode: 'u-x,go-wx'
   notify: Dconf update
 
