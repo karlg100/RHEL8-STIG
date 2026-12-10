@@ -972,11 +972,8 @@
     warn_control_id: "MEDIUM | RHEL-08-010351"
   block:
     - name: "MEDIUM | RHEL-08-010351 | AUDIT | RHEL 8 library directories must be group-owned by root or a system account."
-      ansible.builtin.shell: |
-        set -o pipefail
-        find -L /lib /lib64 /usr/lib /usr/lib64 -uid +1000 -type d -exec ls {} \;
-      args:
-        executable: "{{ rhel8stig_shell_executable }}"
+      # Non-root groups require review to determine whether they are required system accounts.
+      ansible.builtin.command: find -L /lib /lib64 /usr/lib /usr/lib64 ! -group root -type d -print
       changed_when: false
       check_mode: false
       failed_when: discovered_lib_dirs_group.rc not in [ 0, 1 ]
