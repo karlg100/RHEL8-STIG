@@ -1,5 +1,12 @@
 ---
 
+# set_fact values survive across plays and repeated include_role calls.
+- name: Initialize selected mount option state
+  tags:
+    - always
+  ansible.builtin.set_fact:
+    rhel8stig_mount_options: {}
+
 - name: Check OS version and family
   when: not skip_os_check
   tags: always
