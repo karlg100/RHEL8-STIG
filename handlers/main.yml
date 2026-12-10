@@ -208,13 +208,16 @@
     - discovered_aide_db_file.stat.exists
     - not discovered_new_aide_db_created.changed
   ansible.builtin.command: /usr/sbin/aide --check
-  changed_when: true
-  failed_when: discovered_aidedb_check.rc not in [ 0, 1, 4, 5, 7 ]
+  changed_when: false
+  failed_when: discovered_aidedb_check.rc not in [ 0, 1, 2, 3, 4, 5, 6, 7 ]
   register: discovered_aidedb_check
   listen: Build_aide_db
 
 - name: AIDE - Warning if checks fail
-  when: discovered_aidedb_check.rc != 0
+  when:
+    - discovered_aidedb_check is not skipped
+    - discovered_aidedb_check.rc is defined
+    - discovered_aidedb_check.rc != 0
   ansible.builtin.import_tasks:
     file: warning_facts.yml
   vars:
