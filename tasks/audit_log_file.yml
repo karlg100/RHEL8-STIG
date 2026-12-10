@@ -1,0 +1,27 @@
+---
+
+- name: "PRELIM | Discover the configured audit log file"
+  when: rhel8stig_discovered_audit_log_file is not defined
+  block:
+    - name: "PRELIM | Read the active audit log assignment"
+      ansible.builtin.shell: |
+        awk '
+          /^[[:space:]]*#/ { next }
+          tolower($0) ~ /^[[:space:]]*log_file[[:space:]]*=/ {
+            value = $0
+            sub(/^[^=]*=[[:space:]]*/, "", value)
+            sub(/[[:space:]]*$/, "", value)
+            count++
+          }
+          END {
+            if (count != 1 || value !~ /^\// || value ~ /[[:space:]]/) exit 1
+            print value
+          }
+        ' /etc/audit/auditd.conf
+      changed_when: false
+      check_mode: false
+      register: discovered_audit_log_assignment
+
+    - name: "PRELIM | Save the validated audit log path"
+      ansible.builtin.set_fact:
+        rhel8stig_discovered_audit_log_file: "{{ discovered_audit_log_assignment.stdout }}"
