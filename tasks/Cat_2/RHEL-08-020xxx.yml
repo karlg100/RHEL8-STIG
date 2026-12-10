@@ -1630,7 +1630,12 @@
       ansible.builtin.find:
         paths: "{{ item }}"
         patterns: '^\.'
-        contains: 'umask'
+        contains: '[ \t]*umask[ \t]+'
+        excludes:
+          - '^\.bash_history$'
+          - '^\.zsh_history$'
+          - '^\.history$'
+          - '^\.python_history$'
         recurse: true
         hidden: true
         use_regex: true
@@ -1638,12 +1643,11 @@
       loop: "{{ discovered_interactive_users_home.stdout_lines }}"
 
     - name: "MEDIUM | RHEL-08-020352 | PATCH | RHEL 8 must set the umask value to 077 for all local interactive user accounts. | Remove umask param"
-      when: discovered_interactive_user_files_umask.stdout_lines is defined
-      ansible.builtin.lineinfile:
+      ansible.builtin.replace:
         path: "{{ item }}"
-        regexp: "umask\\s+(?!{{ rhel8stig_login_defaults_umask }})"
-        state: absent
-      loop: "{{ discovered_interactive_user_files_umask.stdout_lines }}"
+        regexp: '(?m)^([ \t]*umask[ \t]+)(?![0-7]*77(?=[ \t;#]|$))[0-7]{1,4}(?=[ \t;#]|$)'
+        replace: '\g<1>{{ rhel8stig_login_defaults_umask }}'
+      loop: "{{ discovered_interactive_user_files_umask.results | map(attribute='files') | flatten | map(attribute='path') | unique | list }}"
 
 - name: "MEDIUM | RHEL-08-020353 | PATCH | RHEL 8 must define default permissions for logon and non-logon shells."
   when: rhel8stig_020353
