@@ -9,6 +9,11 @@
   ansible.builtin.systemd_service:
     daemon_reload: true
 
+- name: Remount_dev_shm
+  ansible.posix.mount:
+    name: /dev/shm
+    state: remounted
+
 - name: Remount_tmp
   ansible.posix.mount:
     name: /tmp

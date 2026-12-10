@@ -437,7 +437,9 @@
     - SV-230508r958804_rule
     - V-230508
     - mounts
-  notify: Systemctl daemon-reload
+  notify:
+    - Systemctl daemon-reload
+    - Remount_dev_shm
   ansible.posix.mount:
     path: /dev/shm
     src: "{{ item.device }}"
@@ -462,7 +464,9 @@
     - SV-230509r958804_rule
     - V-230509
     - mounts
-  notify: Systemctl daemon-reload
+  notify:
+    - Systemctl daemon-reload
+    - Remount_dev_shm
   ansible.posix.mount:
     path: /dev/shm
     src: "{{ item.device }}"
@@ -487,7 +491,9 @@
     - SV-230510r958804_rule
     - V-230510
     - mounts
-  notify: Systemctl daemon-reload
+  notify:
+    - Systemctl daemon-reload
+    - Remount_dev_shm
   ansible.posix.mount:
     path: /dev/shm
     src: "{{ item.device }}"
@@ -543,7 +549,7 @@
     - mounts
   notify:
     - Systemctl daemon-reload
-    - Remount_var_tmp
+    - Remount_tmp
   ansible.posix.mount:
     path: /tmp
     src: "{{ item.device }}"
