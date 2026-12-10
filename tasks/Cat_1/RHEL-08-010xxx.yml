@@ -398,15 +398,21 @@
     - V-279931
     - bind
     - encryption
-  community.general.ini_file:
-    path: /etc/named.conf
-    section: options
-    option: include
-    value: "/etc/crypto-policies/back-ends/bind.config"
-    state: present
-    owner: root
-    group: root
-    mode: 'u-x,g-wx,o-rwx'
+  block:
+    - name: "HIGH | RHEL-08-010275 | AUDIT | Read the BIND configuration"
+      ansible.builtin.slurp:
+        src: /etc/named.conf
+      register: discovered_named_config
+
+    - name: "HIGH | RHEL-08-010275 | PATCH | Include the system crypto policy in BIND options"
+      ansible.builtin.copy:
+        content: "{{ discovered_named_config.content | b64decode | rhel8stig_bind_crypto_policy }}"
+        dest: /etc/named.conf
+        validate: /usr/sbin/named-checkconf %s
+        owner: root
+        group: named
+        mode: 'u-x,g-wx,o-rwx'
+      notify: Restart named
 
 - name: "HIGH | RHEL-08-010280 | PATCH | RHEL 8 IP tunnels must use FIPS 140-3-approved cryptographic algorithms."
   when:
