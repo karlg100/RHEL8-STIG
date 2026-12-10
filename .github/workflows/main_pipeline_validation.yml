@@ -3,17 +3,8 @@
 name: Main pipeline
 
 on: # yamllint disable-line rule:truthy
-  pull_request_target:
-    types: [opened, reopened, synchronize]
-    branches:
-      - main
-      - latest
-    paths:
-      - '**.yml'
-      - '**.sh'
-      - '**.j2'
-      - '**.ps1'
-      - '**.cfg'
+  # Cloud validation runs only when a maintainer selects a trusted branch.
+  workflow_dispatch:
 
 # Allow permissions for AWS auth
 permissions:
@@ -26,6 +17,8 @@ permissions:
 jobs:
   # This workflow contains a single job that tests the playbook
   playbook-test:
+    # PR content is tested by the secret-free hosted Repo QA and Molecule workflows.
+    if: github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/latest')
     # The type of runner that the job will run on
     runs-on: self-hosted
     env:
@@ -45,7 +38,8 @@ jobs:
       - name: Git clone the lockdown repository to test
         uses: actions/checkout@v7
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
+          ref: ${{ github.sha }}
+          persist-credentials: false
 
       - name: If a variable for IAC_BRANCH is set use that branch
         working-directory: .github/workflows

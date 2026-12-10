@@ -22,6 +22,7 @@ on: # yamllint disable-line rule:truthy
 jobs:
   # This will create messages for first time contributers and direct them to the Discord server
   welcome:
+    if: github.event_name == 'pull_request_target'
     runs-on: ubuntu-latest
 
     permissions:
@@ -41,6 +42,8 @@ jobs:
 
   # This workflow contains a single job that tests the playbook
   playbook-test:
+    # PR content is tested by the secret-free hosted Repo QA and Molecule workflows.
+    if: github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/devel' || startsWith(github.ref, 'refs/heads/benchmark'))
     # The type of runner that the job will run on
     runs-on: self-hosted
 
@@ -67,7 +70,8 @@ jobs:
       - name: Git clone the lockdown repository to test
         uses: actions/checkout@v7
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
+          ref: ${{ github.sha }}
+          persist-credentials: false
 
       - name: If a variable for IAC_BRANCH is set use that branch
         working-directory: .github/workflows

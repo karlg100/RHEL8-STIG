@@ -21,6 +21,8 @@ on:  # yamllint disable-line rule:truthy
     branches:
       - devel
       - main
+      - 'benchmark*'
+      - latest
     paths:
       - 'defaults/**'
       - 'handlers/**'
