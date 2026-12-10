@@ -39,6 +39,14 @@ class TagRule(AnsibleLintRule, TransformMixin):
         if file and file.failed():
             return results
         tags = task.get("tags")
+        if isinstance(tags, str):
+            template_tags = [tags]
+            tags = [tag.strip() for tag in tags.split(",")]
+        elif not isinstance(tags, list) or not all(isinstance(tag, str) for tag in tags):
+            # The schema rule reports invalid tag types; do not iterate their contents.
+            return results
+        else:
+            template_tags = tags
         if tags:
             if len(tags) != len(set(tags)):
                 results.append(
@@ -49,7 +57,7 @@ class TagRule(AnsibleLintRule, TransformMixin):
                         filename=file,
                     ),
                 )
-            for tag in tags:
+            for tag in template_tags:
                 if self._re_templated.match(tag):
                     results.append(
                         self.create_matcherror(
