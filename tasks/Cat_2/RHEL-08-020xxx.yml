@@ -1407,18 +1407,15 @@
     - useradd
   block:
     - name: "MEDIUM | RHEL-08-20260 | AUDIT | RHEL 8 account identifiers (individuals, groups, roles, and devices) must disabled after 35 days of inactivity. | Get current"
-      ansible.builtin.shell: |
-        set -o pipefail
-        grep -i inactive /etc/default/useradd | cut -d = -f2 | grep -v 35
-      args:
-        executable: "{{ rhel8stig_shell_executable }}"
+      ansible.builtin.command: useradd -D
       changed_when: false
       check_mode: false
-      failed_when: discovered_current_useradd_inactive.rc not in [ 0, 1 ]
       register: discovered_current_useradd_inactive
 
     - name: "MEDIUM | RHEL-08-20260 | PATCH | RHEL 8 account identifiers (individuals, groups, roles, and devices) must disabled after 35 days of inactivity. | Set current"
-      when: discovered_current_useradd_inactive.stdout | length > 0
+      vars:
+        current_inactive: "{{ discovered_current_useradd_inactive.stdout_lines | select('match', '^INACTIVE=') | first | default('INACTIVE=-1') | regex_replace('^INACTIVE=', '') | int }}"
+      when: current_inactive | int < 0 or current_inactive | int > 35
       ansible.builtin.command: useradd -D -f 35
       changed_when: true
 
