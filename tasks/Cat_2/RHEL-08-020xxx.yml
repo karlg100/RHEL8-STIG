@@ -896,9 +896,9 @@
     - SV-244539r1069325_rule
     - V-244539
     - dconf
-  ansible.builtin.copy:
-    ansible.builtin.lineinfile:
+  ansible.builtin.lineinfile:
     path: /etc/dconf/db/local.d/locks/session
+    create: true
     regexp: '#?.*lock-enabled'
     line: '/org/gnome/desktop/screensaver/lock-enabled'
     mode: 'u-x,go-wx'
