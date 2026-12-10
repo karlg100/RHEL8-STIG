@@ -1408,7 +1408,7 @@
     - auditd
   ansible.builtin.file:
     path: "{{ item }}"
-    owner: root
+    group: root
   loop: "{{ rhel8stig_audit_bins }}"
 
 - name: "MEDIUM | RHEL-08-030650 | PATCH | RHEL 8 must use cryptographic mechanisms to protect the integrity of audit tools."
