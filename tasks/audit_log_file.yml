@@ -1,7 +1,6 @@
 ---
 
 - name: "PRELIM | Discover the configured audit log file"
-  when: rhel8stig_discovered_audit_log_file is not defined
   block:
     - name: "PRELIM | Read the active audit log assignment"
       ansible.builtin.shell: |
