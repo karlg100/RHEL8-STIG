@@ -917,18 +917,18 @@
     - SV-230355r1017168_rule
     - V-230355
     - authentication
-  ansible.builtin.lineinfile:
+  community.general.ini_file:
     path: "{{ rhel8stig_sssd_conf }}"
-    regexp: "{{ item.regexp }}"
-    line: "{{ item.line }}"
+    section: "{{ rhel8stig_sssd_certmap }}"
+    option: "{{ item.option }}"
+    value: "{{ item.value }}"
     owner: root
     group: root
     mode: 'u-x,go-rwx'
   loop:
-    - { regexp: '^\[{{ rhel8stig_sssd_certmap }}\]', line: '[{{ rhel8stig_sssd_certmap }}]' }
-    - { regexp: '^matchrule\s*=', line: 'matchrule {{ rhel8stig_sssd_matchrule }}' }
-    - { regexp: '^maprule = {{ rhel8stig_sssd_maprule }}', line: 'maprule = {{ rhel8stig_sssd_maprule }}' }
-    - { regexp: 'domains = {{ rhel8stig_sssd_domains }}', line: 'domains = {{ rhel8stig_sssd_domains }}' }
+    - { option: matchrule, value: "{{ rhel8stig_sssd_matchrule | regex_replace('^=\\s*', '') }}" }
+    - { option: maprule, value: "{{ rhel8stig_sssd_maprule }}" }
+    - { option: domains, value: "{{ rhel8stig_sssd_domains }}" }
   notify: Restart sssd
 
 - name: "MEDIUM | RHEL-08-020100 | PATCH | RHEL 8 must ensure the password complexity module is enabled in the password-auth file."
