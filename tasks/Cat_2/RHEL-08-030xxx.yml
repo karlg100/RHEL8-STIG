@@ -1571,6 +1571,12 @@
           - not rhel8stig_030720 or rhel8stig_remotelog_tls_peer | length > 0
         fail_msg: Configure the remote logging endpoint and trusted CA file/peer name before enabling authenticated TLS forwarding.
 
+    - name: "MEDIUM | RHEL-08-030690 | RHEL-08-030710 | RHEL-08-030720 | AUDIT | Preserve the existing configuration mode"
+      ansible.builtin.stat:
+        path: /etc/rsyslog.conf
+        follow: true
+      register: discovered_remotelog_stat
+
     - name: "MEDIUM | RHEL-08-030690 | RHEL-08-030710 | RHEL-08-030720 | AUDIT | Read the rsyslog configuration"
       ansible.builtin.slurp:
         src: /etc/rsyslog.conf
@@ -1596,7 +1602,8 @@
         dest: /etc/rsyslog.conf
         owner: root
         group: root
-        mode: '0644'
+        mode: "{{ discovered_remotelog_stat.stat.mode }}"
+        follow: true
         validate: /usr/sbin/rsyslogd -N1 -f %s
       notify: Restart rsyslog
 
