@@ -174,7 +174,7 @@
       ansible.builtin.file:
         path: "{{ discovered_auditlog_location_auditd.stdout }}"
         state: "{{ (discovered_auditlog.stat.exists) | ternary('file', 'touch') }}"
-        mode: 'o-x,go-rwx'
+        mode: 'a-x,go-rwx'
 
 - name: "MEDIUM | RHEL-08-030080 | PATCH | RHEL 8 audit logs must be owned by root to prevent unauthorized read access."
   when: rhel8stig_030080
