@@ -1127,7 +1127,7 @@
 - name: "MEDIUM | RHEL-08-040210 | PATCH | RHEL 8 must prevent IPv6 Internet Control Message Protocol (ICMP) redirect messages from being accepted."
   when:
     - rhel8stig_040210
-    - rhel8stig_ipv6_required
+    - _rhel8stig_ipv6_required
   tags:
     - RHEL-08-040210
     - CAT2
@@ -1381,7 +1381,7 @@
 - name: "MEDIUM | RHEL-08-040240 | PATCH | RHEL 8 must not forward IPv6 source-routed packets."
   when:
     - rhel8stig_040240
-    - rhel8stig_ipv6_required
+    - _rhel8stig_ipv6_required
   tags:
     - RHEL-08-040240
     - CAT2
@@ -1465,7 +1465,7 @@
 - name: "MEDIUM | RHEL-08-040250 | PATCH | RHEL 8 must not forward IPv6 source-routed packets by default."
   when:
     - rhel8stig_040250
-    - rhel8stig_ipv6_required
+    - _rhel8stig_ipv6_required
   tags:
     - RHEL-08-040250
     - CAT2
@@ -1551,7 +1551,7 @@
 - name: "MEDIUM | RHEL-08-040260 | PATCH | RHEL 8 must not enable IPv6 packet forwarding unless the system is a router."
   when:
     - rhel8stig_040260
-    - rhel8stig_ipv6_required
+    - _rhel8stig_ipv6_required
     - not rhel8stig_system_is_router
   tags:
     - RHEL-08-040260
@@ -1596,7 +1596,7 @@
 - name: "MEDIUM | RHEL-08-040261 | PATCH | RHEL 8 must not accept router advertisements on all IPv6 interfaces."
   when:
     - rhel8stig_040261
-    - rhel8stig_ipv6_required
+    - _rhel8stig_ipv6_required
     - not rhel8stig_system_is_router
   tags:
     - RHEL-08-040261
@@ -1641,7 +1641,7 @@
 - name: "MEDIUM | RHEL-08-040262 | PATCH | RHEL 8 must not accept router advertisements on all IPv6 interfaces by default."
   when:
     - rhel8stig_040262
-    - rhel8stig_ipv6_required
+    - _rhel8stig_ipv6_required
     - not rhel8stig_system_is_router
   tags:
     - RHEL-08-040262
@@ -1770,7 +1770,7 @@
 - name: "MEDIUM | RHEL-08-040280 | PATCH | RHEL 8 must ignore IPv6 Internet Control Message Protocol (ICMP) redirect messages."
   when:
     - rhel8stig_040280
-    - rhel8stig_ipv6_required
+    - _rhel8stig_ipv6_required
   tags:
     - RHEL-08-040280
     - CAT2

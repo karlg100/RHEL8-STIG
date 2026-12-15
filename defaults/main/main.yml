@@ -555,8 +555,9 @@ rhel8stig_auto_mount_home_dirs_local_mount_point: "/home/"
 ## ALSO NOTE: We weed out any user with a home dir not in standard locations because interactive users shouldn't have those paths as a home dir. Add or removed directory paths as needed below.
 local_interactive_user_dir_command: "getent passwd { {{ min_int_uid }}..65535} | grep -v '/sbin/nologin' | cut -d: -f6 | sort -u | grep -Ev '/var/|/nonexistent/|/run/*'"
 
-# IPv6 required
-rhel8stig_ipv6_required: true
+# IPv6 applicability: auto reads live kernel state without enabling/disabling
+# the stack. Explicit true/false overrides detection and keeps caller precedence.
+rhel8stig_ipv6_required: auto
 
 # RHEL-08-010380
 # rhel8stig_sudoers_exclude_nopasswd_list is exception list for not having the NOPASSWD removed
