@@ -141,6 +141,8 @@
   when:
     - change_requires_reboot
     - not system_is_container
+  tags:
+    - molecule-idempotence-notest
   block:
     - name: Reboot system if not skipped
       when: not rhel8stig_skip_reboot
@@ -151,8 +153,6 @@
       ansible.builtin.debug:
         msg: "Warning!! changes have been made that require a reboot to be implemented but skip reboot was set - Can affect compliance check results"
       changed_when: true
-  tags:
-    - molecule-idempotence-notest
 
 - name: Run post remediation audit
   when: run_audit
