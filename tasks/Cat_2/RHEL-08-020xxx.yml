@@ -1177,7 +1177,7 @@
     regexp: ^#?PASS_MIN_DAYS
     line: "PASS_MIN_DAYS {{ rhel8stig_login_defaults_pass_min_days }}"
 
-- name: "MEDIUM | RHEL-08-020200 | PATCH | RHEL 8 user account passwords must have a 60-day maximum password lifetime restriction."
+- name: MEDIUM | RHEL-08-020200 | PATCH | Configure the default maximum password lifetime in /etc/login.defs.
   when: rhel8stig_020200
   tags:
     - RHEL-08-020200
@@ -1189,12 +1189,64 @@
     - SV-230366r1038967_rule
     - V-230366
     - login
-  ansible.builtin.lineinfile:
-    path: /etc/login.defs
-    regexp: ^#?PASS_MAX_DAYS
-    line: "PASS_MAX_DAYS {{ rhel8stig_login_defaults_pass_max_days }}"
+  vars:
+    _rhel8stig_max_age_line_feed: "\n"
+    _rhel8stig_max_age_lines: '{{ (_rhel8stig_max_age_read.content | b64decode).split(_rhel8stig_max_age_line_feed) | select(''match'', ''^\s*PASS_MAX_DAYS'') | list }}'
+    _rhel8stig_max_age_token: '{{ (_rhel8stig_max_age_lines | first | default('''')) | regex_replace(''^[ \t]*PASS_MAX_DAYS[ \t]*'', '''') | regex_replace(''[ \t\r]+$'', '''') }}'
+    _rhel8stig_max_age_value: '{{ (_rhel8stig_max_age_token | int(base=16)) if (_rhel8stig_max_age_token is match(''^[+]?0[xX]'')) else ((_rhel8stig_max_age_token | int(base=8)) if (_rhel8stig_max_age_token is match(''^[+]?0[0-7]*$'')) else (_rhel8stig_max_age_token | int(base=10))) }}'
+    _rhel8stig_max_age_nul: "\0"
+  block:
+    - name: Validate the selected maximum password-age ceiling
+      ansible.builtin.assert:
+        that:
+          - (rhel8stig_login_defaults_pass_max_days | string) is match('^[1-9][0-9]*$')
+          - (rhel8stig_login_defaults_pass_max_days | string) == (rhel8stig_login_defaults_pass_max_days | int | string)
+          - rhel8stig_login_defaults_pass_max_days | int <= 2147483647
+        fail_msg: rhel8stig_login_defaults_pass_max_days must be a positive canonical decimal integer no greater than 2147483647. No password-age file change was made.
+        quiet: true
+    - name: Read the current maximum password-age setting
+      ansible.builtin.slurp:
+        src: /etc/login.defs
+      register: _rhel8stig_max_age_read
+    - name: Reject NUL bytes before interpreting the password-age file
+      ansible.builtin.assert:
+        that:
+          - _rhel8stig_max_age_nul not in (_rhel8stig_max_age_read.content | b64decode)
+        fail_msg: A NUL byte was found in /etc/login.defs. Native parsing is ambiguous; no file change was made.
+        quiet: true
+    - name: Require one unambiguous active maximum password-age directive
+      ansible.builtin.assert:
+        that:
+          - _rhel8stig_max_age_lines | length <= 1
+        fail_msg: Multiple active PASS_MAX_DAYS directives were found in /etc/login.defs. Resolve the ambiguity before applying the ceiling; no file change was made.
+        quiet: true
+    - name: Require a supported native maximum password-age value
+      ansible.builtin.assert:
+        that:
+          - (_rhel8stig_max_age_lines | length == 0) or ((_rhel8stig_max_age_lines | first) is match('^[ \t]*PASS_MAX_DAYS[ \t]+(?:-1|[+]?(?:0[xX][0-9a-fA-F]+|0[0-7]*|[1-9][0-9]*))[ \t\r]*$'))
+        fail_msg: PASS_MAX_DAYS must contain one native integer token or exact -1. Empty, malformed, inline-comment and unsupported negative values require review; no file change was made.
+        quiet: true
+    - name: Reject maximum password-age values outside the native integer range
+      ansible.builtin.assert:
+        that:
+          - (_rhel8stig_max_age_lines | length == 0) or (_rhel8stig_max_age_value | int <= 2147483647)
+        fail_msg: PASS_MAX_DAYS exceeds the native integer range (2147483647). It cannot be safely interpreted; no file change was made.
+        quiet: true
+    - name: Preserve the special zero-day password-age policy for manual review
+      ansible.builtin.assert:
+        that:
+          - (_rhel8stig_max_age_lines | length == 0) or (_rhel8stig_max_age_value | int != 0)
+        fail_msg: PASS_MAX_DAYS resolves to zero, which can force password expiry. Refusing to increase this special policy; no file change was made.
+        quiet: true
+    - name: Set a missing or excessive maximum password age without raising a shorter policy
+      ansible.builtin.lineinfile:
+        path: /etc/login.defs
+        regexp: ^[ \t]*PASS_MAX_DAYS(?:[ \t].*|$)
+        line: PASS_MAX_DAYS {{ rhel8stig_login_defaults_pass_max_days }}
+      when:
+        - (_rhel8stig_max_age_lines | length == 0) or (_rhel8stig_max_age_value | int == -1) or (_rhel8stig_max_age_value | int > rhel8stig_login_defaults_pass_max_days | int)
 
-- name: "MEDIUM | RHEL-08-020210 | PATCH | RHEL 8 user account passwords must be configured so that existing passwords are restricted to a 60-day maximum lifetime."
+- name: MEDIUM | RHEL-08-020210 | PATCH | Configure the maximum password lifetime for existing user accounts.
   when:
     - rhel8stig_020210
     - rhel8stig_disruption_high
@@ -1210,22 +1262,44 @@
     - disruption-high
     - password
   block:
-    - name: "MEDIUM | RHEL-08-020210 | AUDIT | RHEL 8 user account passwords must be configured so that existing passwords are restricted to a 60-day maximum lifetime. | Get list of users"
-      ansible.builtin.command: "awk -F: '$1 !~ /^root$/ && $2 !~ /^[!*]/ && $5 > 60 {print $1}' /etc/shadow"
+    - name: Validate the selected maximum password-age ceiling
+      ansible.builtin.assert:
+        that:
+          - (rhel8stig_login_defaults_pass_max_days | string) is match('^[1-9][0-9]*$')
+          - rhel8stig_login_defaults_pass_max_days | int <= 2147483647
+          - (rhel8stig_login_defaults_pass_max_days | string) == (rhel8stig_login_defaults_pass_max_days | int | string)
+        fail_msg: rhel8stig_login_defaults_pass_max_days must be a positive canonical decimal integer no greater than 2147483647. No password-age file change was made.
+        quiet: true
+    - name: MEDIUM | RHEL-08-020210 | AUDIT | Configure the maximum password lifetime for existing user accounts. | Get list of users
+      ansible.builtin.command:
+        argv:
+          - awk
+          - '-F:'
+          - -v
+          - ceiling={{ rhel8stig_login_defaults_pass_max_days }}
+          - -v
+          - excluded_user=
+          - "function invalid() { bad = 1 }\nfunction valid_positive(value, digits) {\n    if (value !~ /^[+]?[0-9]+$/) return 0\n    digits = value\n    sub(/^[+]/, \"\", digits)\n    sub(/^0+/, \"\", digits)\n    if (digits == \"\") return 0\n    if (length(digits) > 10 || (length(digits) == 10 && (\"x\" digits) > \"x2147483647\")) return 0\n    return 1\n}\n{\n    identities[$1]++\n    if ($1 ~ /^root$/ || $2 ~ /^[!*]/ || (excluded_user != \"\" && $1 == excluded_user)) next\n    applicable[$1] = 1\n    if (NF != 9) { invalid(); next }\n    if ($5 == \"\" || $5 == \"-1\") { repair[++count] = $1; next }\n    if (!valid_positive($5)) { invalid(); next }\n    if (($5 + 0) > ceiling) repair[++count] = $1\n}\nEND {\n    for (name in applicable) if (identities[name] > 1) invalid()\n    if (bad) exit 2\n    for (i = 1; i <= count; i++) print repair[i]\n}"
+          - /etc/shadow
       check_mode: false
       changed_when: discovered_max_lifetime_users.stdout | length > 0
       no_log: true
       register: discovered_max_lifetime_users
-
-    - name: "MEDIUM | RHEL-08-020210 | PATCH | RHEL 8 user account passwords must be configured so that existing passwords are restricted to a 60-day maximum lifetime. | Reset password timeout to prevent locking out user."
+      failed_when: false
+    - name: Require unambiguous applicable account maximum ages before changing any account
+      ansible.builtin.assert:
+        that:
+          - discovered_max_lifetime_users.rc == 0
+        fail_msg: Applicable account maximum ages contain zero, an unsupported negative or malformed value, native integer overflow, or duplicate account records. Resolve these special values before applying the ceiling; no account maximum or password-change date was changed by this control.
+        quiet: true
+    - name: MEDIUM | RHEL-08-020210 | PATCH | Configure the maximum password lifetime for existing user accounts. | Reset password timeout to prevent locking out user.
       ansible.builtin.command: chage -d '-1 day' {{ item }}
       changed_when: true
-      loop: "{{ discovered_max_lifetime_users.stdout_lines }}"
-
-    - name: "MEDIUM | RHEL-08-020210 | PATCH | RHEL 8 user account passwords must be configured so that existing passwords are restricted to a 60-day maximum lifetime. | Set 60 max lifetime"
-      ansible.builtin.command: chage -M 60 {{ item }}
+      loop: '{{ discovered_max_lifetime_users.stdout_lines }}'
+    - name: MEDIUM | RHEL-08-020210 | PATCH | Configure the maximum password lifetime for existing user accounts. | Set configured maximum lifetime
+      ansible.builtin.command: chage -M {{ rhel8stig_login_defaults_pass_max_days }} {{ item }}
       changed_when: true
-      loop: "{{ discovered_max_lifetime_users.stdout_lines }}"
+      loop: '{{ discovered_max_lifetime_users.stdout_lines }}'
 
 - name: "MEDIUM | RHEL-08-020230 | PATCH | RHEL 8 passwords must have a minimum of 15 characters."
   when: rhel8stig_020230

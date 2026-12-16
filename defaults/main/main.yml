@@ -646,8 +646,13 @@ rhel8stig_password_complexity_dictcheck: 1
 # /etc/login.defs settings. PASS_MIN_DAYS, minimum password lifetime in days, 1 or more.
 rhel8stig_login_defaults_pass_min_days: 1
 
-# PASS_MAX_DAYS, maximum password lifetime in days. The STIG allows up to 60.
-rhel8stig_login_defaults_pass_max_days: 60
+# Maximum password lifetime for new and existing accounts. V2R9 raises the maximum to 180.
+# Keep the fallback aligned when supporting a newer benchmark release; older releases allow 60.
+# benchmark_version uses vMAJOR.MINOR.PATCH. Inventory and extra vars override this default.
+# Preserve valid positive observed values at or below this ceiling.
+rhel8stig_login_defaults_pass_max_days: >-
+  {{ 180 if (benchmark_version | regex_replace('^v', '')) is
+     ansible.builtin.version('2.9.0', '>=', version_type='semver') else 60 }}
 
 # FAIL_DELAY, seconds between failed logon prompts. 4 or more.
 rhel8stig_login_defaults_fail_delay_secs: 4
