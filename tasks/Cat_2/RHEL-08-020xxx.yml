@@ -1510,10 +1510,42 @@
     - SV-230377r1017188_rule
     - V-230377
     - pwquality
-  ansible.builtin.lineinfile:
-    path: /etc/security/pwquality.conf
-    regexp: '^#?\s*dictcheck'
-    line: "dictcheck = {{ rhel8stig_password_complexity_dictcheck }}"
+  block:
+    - name: "MEDIUM | RHEL-08-020300 | AUDIT | Find pwquality configuration snippets"
+      ansible.builtin.find:
+        paths: /etc/security/pwquality.conf.d/
+        patterns: '*.conf'
+      register: rhel8stig_dictcheck_snippets
+
+    - name: "MEDIUM | RHEL-08-020300 | PATCH | Remove dictcheck from configuration snippets"
+      ansible.builtin.lineinfile:
+        path: "{{ item.path }}"
+        regexp: '^\s*dictcheck\s*='
+        state: absent
+      loop: "{{ rhel8stig_dictcheck_snippets.files }}"
+
+    - name: "MEDIUM | RHEL-08-020300 | AUDIT | Read existing pwquality configuration permissions"
+      ansible.builtin.stat:
+        path: /etc/security/pwquality.conf
+        follow: true
+        get_attributes: false
+        get_checksum: false
+        get_mime: false
+      register: rhel8stig_dictcheck_main
+
+    - name: "MEDIUM | RHEL-08-020300 | PATCH | Remove conflicting main-file dictcheck assignments"
+      ansible.builtin.lineinfile:
+        path: /etc/security/pwquality.conf
+        regexp: '^(?!dictcheck = {{ rhel8stig_password_complexity_dictcheck | string | regex_escape }}$)\s*dictcheck\s*=.*$'
+        state: absent
+
+    - name: "MEDIUM | RHEL-08-020300 | PATCH | Set the configured dictionary check"
+      ansible.builtin.lineinfile:
+        path: /etc/security/pwquality.conf
+        create: true
+        regexp: '^#?\s*dictcheck'
+        line: "dictcheck = {{ rhel8stig_password_complexity_dictcheck }}"
+        mode: "{{ rhel8stig_dictcheck_main.stat.mode | default('0644') }}"
 
 - name: "MEDIUM | RHEL-08-020310 | PATCH | RHEL 8 must enforce a delay of at least four seconds between logon prompts following a failed logon attempt."
   when: rhel8stig_020310
